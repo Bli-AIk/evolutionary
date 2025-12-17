@@ -28,11 +28,11 @@
 //! 4.  **繁殖 (Selection & Reproduction)**: 优胜劣汰，生成下一代 DNA。
 
 use owo_colors::OwoColorize;
+use rand::Rng;
 use rand::prelude::IndexedRandom;
 use std::io::Write;
 use std::time::Duration;
 use std::{io, thread};
-use rand::Rng;
 
 const WALL: [Position; 6] = [
     Position { x: 10, y: 2 },
@@ -167,7 +167,6 @@ fn world_render(positions: Vec<Position>) {
                 }
             }
 
-
             if START.x == x && START.y == y {
                 print!("{}", 'S'.green());
                 continue;
@@ -201,28 +200,32 @@ struct DNA {
 
 impl DNA {
     fn calculate_fitness(&mut self) {
-        let mut score: f64;
-
         // 模拟步进并获取撞墙次数
         let (positions, hits) = get_steps(&self.genes);
         let last_pos = positions.last().unwrap_or(&START);
-        let dist = get_distance(last_pos, &TARGET);
+        let reached = last_pos.x == TARGET.x && last_pos.y == TARGET.y;
 
-        // 基础分：1 / d^2，避免除零
-        if dist < 1e-6 {
-            score = 1e6;
+        if reached {
+            // Tier 2: 已到达终点 (Reached)
+            // 目标：步数越少分越高。
+            // 最差情况：用了 50 步到达。分数 = 2.0 + (50 - 50) = 2.0
+            // 最好情况：用了 15 步到达。分数 = 2.0 + (50 - 15) = 37.0
+            // 关键点：2.0 必须大于 Tier 1 的最大可能分数 (1.0)
+            let steps = positions.len() - 1;
+            self.fitness = 2.0 + (STEP_LIMIT as f64 - steps as f64);
         } else {
-            score = 1.0 / (dist * dist);
-        }
-        // 撞墙惩罚与到达奖励（后续还有额外乘法）
-        if hits > 0 {
-            score *= 0.1;
-        }
-        if last_pos.x == TARGET.x && last_pos.y == TARGET.y {
-            score *= 10.0;
-        }
+            // Tier 1: 未到达 (Not Reached)
+            // 目标：距离越近分越高。
+            let dist = get_distance(last_pos, &TARGET);
+            // 距离至少为 1 (因为没到达)，所以 1/(d^2) 最大为 1.0
+            let mut score = 1.0 / (dist * dist);
 
-        self.fitness = score;
+            // 惩罚：撞墙或撞边界 -> 分数打 1 折
+            if hits > 0 {
+                score *= 0.1;
+            }
+            self.fitness = score;
+        }
     }
 
     fn crossover(&self, partner: &DNA) -> DNA {
@@ -325,6 +328,11 @@ fn get_steps(dirs: &Vec<Direction>) -> (Vec<Position>, usize) {
         }
 
         path.push(Position { x: pos.x, y: pos.y });
+
+        // 到达终点立即停止
+        if pos.x == TARGET.x && pos.y == TARGET.y {
+            break;
+        }
     }
 
     (path, hit_wall_count)
