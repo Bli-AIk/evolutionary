@@ -12,9 +12,9 @@ use rand::Rng;
 
 // --- 配置常量 ---
 const LEARNING_RATE: f64 = 0.05; // 学习率：决定了每次权重调整的幅度
-const BIAS_VALUE: f64 = 1.0;     // 偏置值：模拟神经元的阈值输入
-const DATA_COUNT: usize = 100;   // 训练数据点的数量
-const EPOCHS: usize = 100;        // 训练轮数
+const BIAS_VALUE: f64 = 1.0; // 偏置值：模拟神经元的阈值输入
+const DATA_COUNT: usize = 100; // 训练数据点的数量
+const EPOCHS: usize = 100; // 训练轮数
 
 // 绘图相关常量
 const CANVAS_WIDTH: usize = 60;
@@ -53,11 +53,7 @@ impl Perceptron {
     /// 激活函数 (Sign function / 符号函数)
     /// 将加权和转换为分类结果：大于0输出1，否则输出-1
     fn activate(&self, n: f64) -> i32 {
-        if n >= 0.0 {
-            1
-        } else {
-            -1
-        }
+        if n >= 0.0 { 1 } else { -1 }
     }
 
     /// 前馈 (Feedforward) / 猜测
@@ -69,7 +65,7 @@ impl Perceptron {
             .iter()
             .zip(self.weights.iter())
             .map(|(input, weight)| input * weight) // 对应元素相乘
-            .sum();                                // 求和
+            .sum(); // 求和
         self.activate(sum)
     }
 
@@ -78,10 +74,10 @@ impl Perceptron {
     fn train(&mut self, inputs: &[f64], target: i32) {
         let guess = self.guess(inputs);
         let error = target - guess; // 计算误差：目标值 - 猜测值
-                                    // 误差可能的取值：
-                                    //  0 (猜对了)
-                                    //  2 (目标1，猜-1)
-                                    // -2 (目标-1，猜1)
+        // 误差可能的取值：
+        //  0 (猜对了)
+        //  2 (目标1，猜-1)
+        // -2 (目标-1，猜1)
 
         // 如果存在误差，调整权重
         // 调整公式: 新权重 = 旧权重 + (误差 * 输入 * 学习率)
@@ -156,7 +152,7 @@ fn map_to_screen(val: f64, is_y: bool) -> usize {
     // 归一化到 0.0 ~ 1.0
     let norm = (val + 1.0) / 2.0;
     let idx = (norm * (size as f64)).round() as isize;
-    
+
     // 边界检查
     if idx < 0 {
         0
@@ -180,23 +176,27 @@ fn draw_scene(perceptron: &Perceptron, points: &[Point]) {
     // 1. 绘制坐标轴 (简单的十字)
     let center_x = map_to_screen(0.0, false);
     let center_y = map_to_screen(0.0, true);
-    for y in 0..CANVAS_HEIGHT { canvas[y][center_x] = '│'; }
-    for x in 0..CANVAS_WIDTH { canvas[center_y][x] = '─'; }
+    for y in 0..CANVAS_HEIGHT {
+        canvas[y][center_x] = '│';
+    }
+    for x in 0..CANVAS_WIDTH {
+        canvas[center_y][x] = '─';
+    }
     canvas[center_y][center_x] = '┼';
 
     // 2. 绘制数据点
     for pt in points {
         let sx = map_to_screen(pt.x, false);
         let sy = map_to_screen(pt.y, true);
-        
+
         // 猜测这个点是什么？
         // let guess = perceptron.guess(&pt.to_inputs());
-        
+
         // 字符选择：
         // O / X : 表示真实的类别 1 / -1
         // 如果猜对了，用普通字符；如果猜错了，我们在后面加个 '!' 或者用特殊符号（这里受限于简单ASCII，我们用大小写区分）
         // 大写 = 猜对，小写/特殊 = 猜错 (这里简化：O/X表示位置，如果猜错可以暂时忽略复杂显示，重点看线)
-        let ch = if pt.label == 1 { 'O' } else { '*' }; 
+        let ch = if pt.label == 1 { 'O' } else { '*' };
         canvas[sy][sx] = ch;
     }
 
@@ -205,10 +205,10 @@ fn draw_scene(perceptron: &Perceptron, points: &[Point]) {
     for sx in 0..CANVAS_WIDTH {
         // 屏幕 x -> 逻辑 x
         let lx = (sx as f64 / CANVAS_WIDTH as f64) * 2.0 - 1.0;
-        
+
         // 获取感知机认为的 y
         let ly = perceptron.get_current_line_y(lx);
-        
+
         // 如果 y 在可视范围内，画出来
         if ly >= -1.0 && ly <= 1.0 {
             let sy = map_to_screen(ly, true);
@@ -227,7 +227,7 @@ fn draw_scene(perceptron: &Perceptron, points: &[Point]) {
         if ly >= -1.0 && ly <= 1.0 {
             let sy = map_to_screen(ly, true);
             if canvas[sy][sx] == ' ' {
-                canvas[sy][sx] = '='; 
+                canvas[sy][sx] = '=';
             }
         }
     }
@@ -269,8 +269,10 @@ fn main() {
 
         // --- 打印信息 ---
         println!("\nEpoch {}/{} | 准确率: {:.2}%", epoch, EPOCHS, accuracy);
-        println!("当前权重: x={:.3}, y={:.3}, bias={:.3}", 
-            brain.weights[0], brain.weights[1], brain.weights[2]);
+        println!(
+            "当前权重: x={:.3}, y={:.3}, bias={:.3}",
+            brain.weights[0], brain.weights[1], brain.weights[2]
+        );
 
         // --- 可视化 ---
         // 为了演示效果，我们每一轮都画出来
@@ -287,7 +289,7 @@ fn main() {
         for pt in &training_data {
             brain.train(&pt.to_inputs(), pt.label);
         }
-        
+
         // 简单的延时，让用户看清楚过程 (如果是完全CLI自动跑可以去掉，但为了演示这里保留一点节奏感)
         std::thread::sleep(std::time::Duration::from_millis(500));
     }
